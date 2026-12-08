@@ -51,6 +51,17 @@ public class LogzioAppender extends AbstractAppender {
 
     private static final Set<String> reservedFields = new HashSet<>(Arrays.asList(TIMESTAMP, LOGLEVEL, MARKER, MESSAGE, LOGGER, THREAD, EXCEPTION));
 
+    // The OpenTelemetry classes the bundled LogzioSender uses to add the trace context. They are not part of this
+    // jar, so they come from the application or not at all. Update this list when bumping logzio-sender.
+    private static final String[] OPENTELEMETRY_CONTEXT_CLASSES = {
+            "io.opentelemetry.api.trace.Span",
+            "io.opentelemetry.api.trace.SpanContext",
+            "io.opentelemetry.api.common.AttributeKey",
+            "io.opentelemetry.api.common.Attributes",
+            "io.opentelemetry.sdk.resources.Resource",
+            "io.opentelemetry.semconv.ServiceAttributes"
+    };
+
     private static Logger statusLogger = StatusLogger.getLogger();
 
     @PluginBuilderFactory
@@ -352,7 +363,7 @@ public class LogzioAppender extends AbstractAppender {
                 .setReporter(new StatusReporter())
                 .setHttpsRequestConfiguration(conf)
                 .setExceedMaxSizeAction(exceedMaxSizeAction)
-                .setWithOpentelemetryContext(addOpentelemetryContext);
+                .setWithOpentelemetryContext(addOpentelemetryContext && isOpenTelemetryContextAvailable());
 
         if (inMemoryQueue) {
             if (!validateQueueCapacity()) {
@@ -402,6 +413,25 @@ public class LogzioAppender extends AbstractAppender {
         logzioSender.start();
 
         super.start();
+    }
+
+    /**
+     * Without this check, a missing OpenTelemetry class makes LogzioSender#send throw and the log event is lost.
+     */
+    private static boolean isOpenTelemetryContextAvailable() {
+        ClassLoader senderClassLoader = LogzioSender.class.getClassLoader();
+        for (String className : OPENTELEMETRY_CONTEXT_CLASSES) {
+            try {
+                Class.forName(className, false, senderClassLoader);
+            } catch (ClassNotFoundException | LinkageError e) {
+                statusLogger.warn("addOpentelemetryContext is enabled but " + className + " is not available, so logs "
+                        + "will be sent without OpenTelemetry context. To add it, put opentelemetry-api, "
+                        + "opentelemetry-sdk and io.opentelemetry.semconv:opentelemetry-semconv on the classpath; "
+                        + "to silence this warning, set addOpentelemetryContext to false.");
+                return false;
+            }
+        }
+        return true;
     }
 
     private void setHostname() {

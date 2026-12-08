@@ -23,7 +23,7 @@ JDK 11 and above:
     <dependency>
         <groupId>io.logz.log4j2</groupId>
         <artifactId>logzio-log4j2-appender</artifactId>
-        <version>2.4.0</version>
+        <version>2.4.1</version>
     </dependency>
 ```
 
@@ -32,7 +32,7 @@ The appender also requires a logger implementation, for example:
     <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-slf4j-impl</artifactId>
-        <version>2.24.1</version>
+        <version>2.26.1</version>
     </dependency>
 ```
 
@@ -178,6 +178,8 @@ If you're sending traces with OpenTelemetry instrumentation (auto or manual), yo
 ```
 
 
+The appender does not bring OpenTelemetry with it: the context is added only when `opentelemetry-api`, `opentelemetry-sdk` and `io.opentelemetry.semconv:opentelemetry-semconv` are on your application's classpath. Otherwise the logs are sent without it, and the appender logs a warning when it starts (version >= `2.4.1`).
+
 ## Build and test locally
 1. Clone the repository:
   ```bash
@@ -191,6 +193,10 @@ If you're sending traces with OpenTelemetry instrumentation (auto or manual), yo
   ```
 
 ### Release notes
+- 2.4.1
+  - Security: updated LogzioSender version to `2.4.2`, whose bundled Guava moves from `33.3.1-jre` to `33.8.0-jre` (fixes CVE-2026-102554 / GHSA-xxph-c9ww-hj94).
+  - Fix: when `addOpentelemetryContext` is enabled (the default) and OpenTelemetry is not on the classpath, logs are sent without the context instead of being dropped.
+  - Upgrade dependencies.
 - 2.4.0
   - Updated LogzioSender version to `2.4.0`.
   - Upgrade dependencies.

@@ -6,6 +6,9 @@ import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Scope;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.SpanProcessor;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
+import io.opentelemetry.sdk.trace.export.SpanExporter;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Marker;
@@ -55,7 +58,9 @@ public class Log4j2AppenderTest extends BaseLog4jAppenderTest {
      * For real usage, you might configure exporters, Resource, etc.
      */
     private OpenTelemetry initOpenTelemetry() {
+        SpanProcessor defaultNoOpProcessor = SimpleSpanProcessor.create(SpanExporter.composite());
         SdkTracerProvider tracerProvider = SdkTracerProvider.builder()
+                .addSpanProcessor(defaultNoOpProcessor)
                 .build();
 
         OpenTelemetrySdk openTelemetry = OpenTelemetrySdk.builder()

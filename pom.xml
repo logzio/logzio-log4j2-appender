@@ -6,12 +6,12 @@
 
     <groupId>io.logz.log4j2</groupId>
     <artifactId>logzio-log4j2-appender</artifactId>
-    <version>2.4.0</version>
+    <version>2.4.1</version>
 
     <packaging>jar</packaging>
     <name>Logz.io Log4j2 Appender</name>
     <description>Send your logs to your logz.io account in an encrypted, non-blocking manner.</description>
-    <url>https://github.com/logzio/logzio-lo4j2-appender</url>
+    <url>https://github.com/logzio/logzio-log4j2-appender</url>
 
     <licenses>
         <license>
@@ -36,7 +36,10 @@
     </scm>
 
     <properties>
-        <logzio-sender-version>2.4.0</logzio-sender-version>
+        <logzio-sender-version>2.4.2</logzio-sender-version>
+        <log4j-version>2.26.1</log4j-version>
+        <guava-version>33.8.0-jre</guava-version>
+        <junit-version>4.13.2</junit-version>
     </properties>
 
     <build>
@@ -93,7 +96,7 @@
             <plugin>
                 <groupId>org.sonatype.central</groupId>
                 <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.11.0</version>
+                <version>0.12.0</version>
                 <extensions>true</extensions>
                 <configuration>
                     <publishingServerId>central</publishingServerId>
@@ -104,7 +107,7 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.15</version>
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <goals>
@@ -117,6 +120,35 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*WithoutOpenTelemetryTest.java</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <!-- Customers get the shaded jar without the sender's OpenTelemetry dependencies -->
+                    <execution>
+                        <id>test-without-opentelemetry</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <excludes combine.self="override"/>
+                            <includes>
+                                <include>**/*WithoutOpenTelemetryTest.java</include>
+                            </includes>
+                            <classpathDependencyExcludes>
+                                <classpathDependencyExclude>io.opentelemetry:*</classpathDependencyExclude>
+                                <classpathDependencyExclude>io.opentelemetry.semconv:*</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
@@ -141,6 +173,7 @@
                         </includes>
                     </artifactSet>
                     <createDependencyReducedPom>true</createDependencyReducedPom>
+                    <dependencyReducedPomLocation>${project.build.directory}/dependency-reduced-pom.xml</dependencyReducedPomLocation>
                     <relocations>
                         <relocation>
                             <pattern>com.google.common</pattern>
@@ -169,12 +202,12 @@
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-api</artifactId>
-            <version>2.26.1</version>
+            <version>${log4j-version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-core</artifactId>
-            <version>2.26.1</version>
+            <version>${log4j-version}</version>
         </dependency>
         <dependency>
             <groupId>io.logz.sender</groupId>
@@ -185,12 +218,12 @@
         <dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
-            <version>33.7.2-jre</version>
+            <version>${guava-version}</version>
         </dependency>
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
-            <version>4.13.2</version>
+            <version>${junit-version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
